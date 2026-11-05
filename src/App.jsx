@@ -66,7 +66,11 @@ const FONT_CHOICES = [
   ["maru", "丸ゴシック", '"Hiragino Maru Gothic ProN","HGMaruGothicMPRO","HG丸ｺﾞｼｯｸM-PRO","Yu Gothic UI","Meiryo",sans-serif'],
   ["mincho", "明朝", '"Hiragino Mincho ProN","Yu Mincho","游明朝","MS PMincho",serif'],
 ];
-const emptyTheme = () => ({ bg: "sky", font: "gothic", region: "shiga" });
+const emptyTheme = () => ({ bg: "sky", font: "gothic", region: "shiga", text: "normal" });
+
+/* 文字の大きさ（老眼の方向け）。zoomで画面全体を等倍拡大する */
+const TEXT_CHOICES = [["normal", "ふつう", 1], ["large", "大きい", 1.15], ["xlarge", "とても大きい", 1.3]];
+const themeZoom = (t) => (TEXT_CHOICES.find(([k]) => k === (t && t.text)) || TEXT_CHOICES[0])[2];
 
 /* 地域ごとの表示名。記録の形式・QR・保存先は共通で、画面に出る名前だけが変わる */
 const APP_REGIONS = [["shiga", "血圧ノート＠しが"], ["iga", "血圧ノート＠いが"]];
@@ -4355,10 +4359,14 @@ function KioskView({ onExit }) {
 
 /* ---------- 共通の外枠 ---------- */
 const ROOT_STYLE = { fontFamily: FONT, background: C.paper, minHeight: "100vh", color: C.ink };
-function GlobalStyle({ font = FONT }) {
+function GlobalStyle({ font = FONT, zoom = 1 }) {
   return <style>{`
         .bp-root, .bp-root * { font-family: ${font}; }
+        /* 文字の大きさ設定。zoomは文字も余白も等倍で広げるので、レイアウトが崩れない */
+        .bp-root { zoom: ${zoom}; }
         @media print {
+          /* 印刷は用紙に合わせて調整済みのため、画面の拡大設定を持ち込まない */
+          .bp-root { zoom: 1 !important; }
           @page { size: A4; margin: 12mm 10mm; }
           /* 余分なページが出ないように、末尾の余白を殺す */
           html, body { height: auto !important; }
@@ -4607,7 +4615,7 @@ export default function App() {
   if (loaded && locked) {
     return (
       <div className="bp-root" style={{ ...ROOT_STYLE, background: themeBg(theme), fontFamily: themeFont(theme) }}>
-        <GlobalStyle font={themeFont(theme)} />
+        <GlobalStyle font={themeFont(theme)} zoom={themeZoom(theme)} />
         <LockScreen security={security} onUnlock={() => setLocked(false)}
           unlockWith={unlockWith} unlockWithBio={unlockWithBio}
           onWipe={async () => {
@@ -4623,7 +4631,7 @@ export default function App() {
   if (kiosk || kioskByHand) {
     return (
       <div className="bp-root" style={{ ...ROOT_STYLE, background: themeBg(theme), fontFamily: themeFont(theme) }}>
-        <GlobalStyle font={themeFont(theme)} />
+        <GlobalStyle font={themeFont(theme)} zoom={themeZoom(theme)} />
         <KioskView onExit={kioskByHand ? () => setKioskByHand(false) : null} />
       </div>
     );
@@ -4632,7 +4640,7 @@ export default function App() {
   if (loaded && !profile.done) {
     return (
       <div className="bp-root" style={{ ...ROOT_STYLE, background: themeBg(theme), fontFamily: themeFont(theme) }}>
-        <GlobalStyle font={themeFont(theme)} />
+        <GlobalStyle font={themeFont(theme)} zoom={themeZoom(theme)} />
         <SetupScreen profile={profile} setProfile={setProfile} medPlan={medPlan} setMedPlan={setMedPlan}
           onDone={() => setProfile({ ...profile, done: true })} />
       </div>
@@ -4641,7 +4649,7 @@ export default function App() {
 
   return (
     <div className="bp-root" style={{ ...ROOT_STYLE, background: themeBg(theme), fontFamily: themeFont(theme) }}>
-      <GlobalStyle font={themeFont(theme)} />
+      <GlobalStyle font={themeFont(theme)} zoom={themeZoom(theme)} />
 
       <header className="no-print" style={{ background: "#FFFFFF", borderBottom: `3px solid #54A9F0`, padding: "16px 18px" }}>
         <div style={{ maxWidth: 900, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -4935,6 +4943,18 @@ export default function App() {
                       background: theme.font === k ? C.tint : "#fff",
                       border: `2px solid ${theme.font === k ? C.evening : C.line}`,
                     }}>{theme.font === k ? "✓ " : ""}{jp}</button>
+                ))}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.inkSoft, margin: "16px 0 8px" }}>文字の大きさ</div>
+              <div className="flex flex-wrap gap-2">
+                {TEXT_CHOICES.map(([k, jp, z]) => (
+                  <button key={k} onClick={() => setTheme({ ...theme, text: k })}
+                    style={{
+                      padding: "12px 16px", borderRadius: 3, cursor: "pointer",
+                      fontSize: 14 * z, fontWeight: 700, color: C.ink,
+                      background: (theme.text || "normal") === k ? C.tint : "#fff",
+                      border: `2px solid ${(theme.text || "normal") === k ? C.evening : C.line}`,
+                    }}>{(theme.text || "normal") === k ? "✓ " : ""}{jp}</button>
                 ))}
               </div>
               <div style={{ fontSize: 13, fontWeight: 700, color: C.inkSoft, margin: "16px 0 8px" }}>アプリの名前</div>
