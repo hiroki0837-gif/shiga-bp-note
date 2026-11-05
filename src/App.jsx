@@ -1865,7 +1865,7 @@ function Charts({ dates, records, targets }) {
       {head(title)}
       <div className="chart-h" style={{ height: 200 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 12, right: 54, bottom: 0, left: -18 }}>
+          <LineChart data={data} margin={{ top: 12, right: 64, bottom: 0, left: -18 }}>
             <CartesianGrid stroke={C.line} strokeDasharray="2 4" />
             {/* height既定30だとラベル下に余白が残り、印刷で拡大されると凡例が離れて見える */}
             <XAxis dataKey="d" tick={axis} interval="preserveStartEnd" height={24} />
@@ -1895,7 +1895,7 @@ function Charts({ dates, records, targets }) {
       {head(title)}
       <div className="chart-h" style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 12, right: 54, bottom: 0, left: -18 }}>
+          <LineChart data={data} margin={{ top: 12, right: 64, bottom: 0, left: -18 }}>
             <CartesianGrid stroke={C.line} strokeDasharray="2 4" />
             {/* height既定30だとラベル下に余白が残り、印刷で拡大されると凡例が離れて見える */}
             <XAxis dataKey="d" tick={axis} interval="preserveStartEnd" height={24} />
@@ -1921,7 +1921,7 @@ function Charts({ dates, records, targets }) {
     <div className="flex flex-col gap-5">
       {/* 脈拍も同じグリッドに入れて3つとも同じ幅で測らせる。幅が揃わないと
           印刷時の拡大率がグラフごとに変わり、脈拍だけ小さくなる */}
-      <div className="chart-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 14 }}>
+      <div className="chart-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 14 }}>
         <Half title="朝の血圧（上と下）" sKey="朝上" dKey="朝下" />
         <Half title="夜の血圧（上と下）" sKey="夜上" dKey="夜下" />
         <One title="脈拍（回/分）" amKey="朝脈" pmKey="夜脈" target={null} height={200} minPad={6} step={10} />
