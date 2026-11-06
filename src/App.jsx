@@ -356,9 +356,10 @@ const emptyTargets = () => ({ sys: "125", dia: "75" });
 const hasData = (r) => !!(r && (r.amS || r.pmS || r.amH || r.pmH || r.amI || r.pmI || r.mA || r.mN || r.mP || r.mB || hasMemo(r)));
 
 function migrate(d) {
-  const out = { schema: DATA_SCHEMA, records: {}, targets: emptyTargets(), learned: {}, visits: [], security: emptySecurity(), medPlan: emptyPlan(), exportPrefs: emptyExportPrefs(), profile: { ...emptyProfile(), id: newAnonId() }, weights: {}, theme: emptyTheme(), visitTimes: {} };
+  const out = { schema: DATA_SCHEMA, records: {}, targets: emptyTargets(), learned: {}, visits: [], security: emptySecurity(), medPlan: emptyPlan(), exportPrefs: emptyExportPrefs(), profile: { ...emptyProfile(), id: newAnonId() }, weights: {}, theme: emptyTheme(), visitTimes: {}, consent: null };
   if (!d || typeof d !== "object") return out;
   out.theme = { ...emptyTheme(), ...(d.theme || {}) };
+  out.consent = d.consent && typeof d.consent === "object" ? d.consent : null;
   out.visitTimes = d.visitTimes && typeof d.visitTimes === "object" ? d.visitTimes : {};
   out.targets = { ...out.targets, ...(d.targets || {}) };
   out.learned = d.learned && typeof d.learned === "object" ? d.learned : {};
@@ -2608,6 +2609,72 @@ const MED_PRESETS = [
 ];
 const planEq = (a, b) => MED_SLOTS.every(([k]) => !!a[k] === !!b[k]);
 
+/* ---------- 利用規約・免責事項（初回に同意を得る） ---------- */
+const TERMS_VER = 1;
+const TERMS_DATE = "2026年11月6日";
+
+function TermsText() {
+  const h = { fontSize: 13.5, fontWeight: 800, color: C.ink, margin: "14px 0 4px" };
+  const t = { fontSize: 13, color: C.ink, lineHeight: 1.9, margin: 0 };
+  return (
+    <div>
+      <p style={t}>このアプリを使う前に、次のことをご確認ください。</p>
+      <div style={h}>1．このアプリができること・できないこと</div>
+      <p style={t}>
+        このアプリは、家庭血圧などをご自身で記録し、受診のときに医師へ見せるための「手帳」です。
+        病気の診断や治療の判断は行いません。アプリに表示される内容は一般的な情報であり、
+        医師の診療に代わるものではありません。
+      </p>
+      <div style={h}>2．おねがい</div>
+      <p style={t}>
+        体調が悪いときは、アプリの記録より受診を優先してください。
+        お薬は、自己判断で増やしたり、減らしたり、やめたりしないでください。
+      </p>
+      <div style={h}>3．記録の保存について</div>
+      <p style={t}>
+        記録はこのスマートフォンの中にだけ保存され、外部に送信されることはありません。
+        そのため、ホーム画面からこのアプリを削除したとき、スマートフォンを初期化・買い替えたとき、
+        ブラウザのデータを消去したときは、記録も消えます。大切な記録は、ときどき印刷またはPDF保存で控えを残してください。
+        記録が消えたことによる損害について、提供者は責任を負いかねます。
+      </p>
+      <div style={h}>4．個人情報について</div>
+      <p style={t}>
+        このアプリは、氏名・住所などの個人情報を収集しません。利用状況の記録（アクセス解析）や広告もありません。
+      </p>
+      <div style={h}>5．免責事項</div>
+      <p style={t}>
+        内容の正確さには努めていますが、その完全性を保証するものではありません。
+        このアプリの利用により生じた損害について、提供者に故意または重大な過失がある場合を除き、責任を負いかねます。
+      </p>
+      <div style={h}>6．提供</div>
+      <p style={t}>滋賀医科大学医学部附属病院　循環器内科</p>
+      <p style={{ ...t, color: C.inkSoft, fontSize: 12, marginTop: 10 }}>{TERMS_DATE}　第{TERMS_VER}版</p>
+    </div>
+  );
+}
+
+function TermsScreen({ onAgree }) {
+  return (
+    <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 16px 60px" }}>
+      <div style={{ textAlign: "center", marginBottom: 18 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: C.ink, letterSpacing: "0.06em" }}>{APP_NAME}</div>
+        <div style={{ fontSize: 12.5, color: C.inkSoft, marginTop: 6 }}>はじめに、利用規約をご確認ください</div>
+      </div>
+      <Card title="利用規約・免責事項">
+        <div style={{ maxHeight: "48vh", overflowY: "auto", paddingRight: 6, border: `1px solid ${C.line}`, borderRadius: 3, padding: "4px 12px 12px" }}>
+          <TermsText />
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <Btn onClick={onAgree} style={{ width: "100%", fontSize: 15.5, padding: "14px 0" }}>同意してはじめる</Btn>
+        </div>
+        <p style={{ fontSize: 12, color: C.inkSoft, lineHeight: 1.8, margin: "10px 0 0" }}>
+          同意いただけない場合は、このアプリはご利用いただけません。この文章は「設定等」からいつでも読み返せます。
+        </p>
+      </Card>
+    </div>
+  );
+}
+
 function SetupScreen({ profile, setProfile, medPlan, setMedPlan, onDone }) {
   const [step, setStep] = useState(isStandalone() ? 2 : 1);
 
@@ -4452,6 +4519,7 @@ export default function App() {
   const [weights, setWeights] = useState({});
   const [visitTimes, setVisitTimes] = useState({});
   const [theme, setTheme] = useState(emptyTheme());
+  const [consent, setConsent] = useState(null);
   const [locked, setLocked] = useState(false);
 
   const [vault, setVault] = useState(null);        // 暗号化されたまま保持
@@ -4460,7 +4528,7 @@ export default function App() {
   const applyData = useCallback((d) => {
     setRecords(d.records); setTargets(d.targets); setLearned(d.learned); setVisits(d.visits);
     setMedPlan(d.medPlan); setExportPrefs(d.exportPrefs); setProfile(d.profile); setWeights(d.weights);
-    setTheme(d.theme || emptyTheme()); setVisitTimes(d.visitTimes || {});
+    setTheme(d.theme || emptyTheme()); setVisitTimes(d.visitTimes || {}); setConsent(d.consent || null);
   }, []);
 
   useEffect(() => {
@@ -4487,7 +4555,7 @@ export default function App() {
   }, [applyData]);
   useEffect(() => {
     if (!loaded || locked) return;
-    const data = { records, targets, learned, visits, visitTimes, medPlan, exportPrefs, profile, weights, theme, schema: DATA_SCHEMA };
+    const data = { records, targets, learned, visits, visitTimes, medPlan, exportPrefs, profile, weights, theme, consent, schema: DATA_SCHEMA };
     (async () => {
       if (dataKey && security.enabled && canCrypt()) {
         const { iv, payload } = await encryptJSON(dataKey, data);
@@ -4497,7 +4565,7 @@ export default function App() {
         await store.writeRaw({ ...data, security });
       }
     })();
-  }, [records, targets, learned, visits, visitTimes, security, medPlan, exportPrefs, profile, weights, theme, loaded, locked, dataKey]);
+  }, [records, targets, learned, visits, visitTimes, security, medPlan, exportPrefs, profile, weights, theme, consent, loaded, locked, dataKey]);
 
   const openSettings = () => {
     snap.current = { targets, medPlan, profile, exportPrefs, security, weights, theme };
@@ -4633,6 +4701,15 @@ export default function App() {
       <div className="bp-root" style={{ ...ROOT_STYLE, background: themeBg(theme), fontFamily: themeFont(theme) }}>
         <GlobalStyle font={themeFont(theme)} zoom={themeZoom(theme)} />
         <KioskView onExit={kioskByHand ? () => setKioskByHand(false) : null} />
+      </div>
+    );
+  }
+
+  if (loaded && (!consent || consent.ver < TERMS_VER)) {
+    return (
+      <div className="bp-root" style={{ ...ROOT_STYLE, background: themeBg(theme), fontFamily: themeFont(theme) }}>
+        <GlobalStyle font={themeFont(theme)} zoom={themeZoom(theme)} />
+        <TermsScreen onAgree={() => setConsent({ ver: TERMS_VER, date: todayISO() })} />
       </div>
     );
   }
@@ -4978,6 +5055,13 @@ export default function App() {
 
             <ExportCard records={records} plan={medPlan} weights={weights} targets={targets} preview={exportPreview} setPreview={setExportPreview}
               prefs={exportPrefs} onSavePrefs={setExportPrefs} />
+
+            <Card title="利用規約・免責事項" sub={consent ? `同意日：${consent.date}` : ""}>
+              <details>
+                <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 700, color: C.evening }}>全文を読む</summary>
+                <TermsText />
+              </details>
+            </Card>
 
             <Card title="データ" sub="記録はこの端末の中だけに保存されます">
               <div className="flex gap-2 flex-wrap">
