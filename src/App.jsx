@@ -822,15 +822,6 @@ function DrugView() {
           メチルドパ、ラベタロール、ヒドララジン、ニフェジピン（長く効くタイプ）、アムロジピン。
           ARB・ACE阻害薬・ARNI・MR拮抗薬は使えません。
         </p>
-        <div className="no-print" style={{ marginBottom: 14 }}>
-          <a href="https://www.ncchd.go.jp/kusuri/lactation/" target="_blank" rel="noopener noreferrer"
-            style={{
-              display: "inline-block", padding: "9px 14px", borderRadius: 3, textDecoration: "none",
-              fontSize: 13.5, fontWeight: 700, border: `1.5px solid ${C.evening}`, background: "#fff", color: C.evening,
-            }}>
-            授乳中に使える薬の一覧（妊娠と薬情報センター）
-          </a>
-        </div>
         <div style={{
           background: C.tint, borderLeft: `4px solid ${C.evening}`, borderRadius: 3,
           padding: "12px 14px", fontSize: 14, lineHeight: 1.9, color: C.ink,
